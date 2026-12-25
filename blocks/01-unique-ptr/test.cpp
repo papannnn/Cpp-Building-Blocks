@@ -64,6 +64,20 @@ namespace test {
     static_assert(std::is_move_constructible_v<bb::unique_ptr<Tracker>>);
     static_assert(std::is_move_assignable_v<bb::unique_ptr<Tracker>>);
 
+    static_assert(std::is_nothrow_default_constructible_v<bb::unique_ptr<Tracker>>);
+    static_assert(std::is_nothrow_constructible_v<bb::unique_ptr<Tracker>, Tracker*>);
+    static_assert(std::is_nothrow_move_constructible_v<bb::unique_ptr<Tracker>>);
+    static_assert(std::is_nothrow_move_assignable_v<bb::unique_ptr<Tracker>>);
+    static_assert(std::is_nothrow_destructible_v<bb::unique_ptr<Tracker>>);
+
+    static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().get()));
+    static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().release()));
+    static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().reset()));
+    static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().reset(std::declval<Tracker*>())));
+    static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().operator*()));
+    static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().operator->()));
+    static_assert(noexcept(static_cast<bool>(std::declval<bb::unique_ptr<Tracker>>())));
+
     TEST_F(UniquePtrTest, DefaultConstructorEmptyPtr) {
         bb::unique_ptr<Tracker> ptr;
         EXPECT_EQ(0, Tracker::instance_count);
@@ -78,6 +92,8 @@ namespace test {
             ASSERT_TRUE(ptr);
             EXPECT_EQ(rawPtr, ptr.get());
             EXPECT_EQ(10, ptr->getValue());
+            EXPECT_EQ(rawPtr, &*ptr);
+            EXPECT_EQ(10, (*ptr).getValue());
             EXPECT_EQ(1, Tracker::instance_count);
         }
         EXPECT_EQ(0, Tracker::instance_count);
@@ -93,6 +109,8 @@ namespace test {
             EXPECT_EQ(nullptr, ptr1.get());
             EXPECT_EQ(rawPtr, ptr2.get());
             EXPECT_EQ(10, ptr2->getValue());
+            EXPECT_EQ(rawPtr, &*ptr2);
+            EXPECT_EQ(10, (*ptr2).getValue());
             EXPECT_EQ(1, Tracker::instance_count);
         }
         EXPECT_EQ(0, Tracker::instance_count);
@@ -132,6 +150,8 @@ namespace test {
             EXPECT_EQ(nullptr, ptr1.get());
             EXPECT_EQ(rawPtr1, ptr2.get());
             EXPECT_EQ(10, ptr2->getValue());
+            EXPECT_EQ(rawPtr1, &*ptr2);
+            EXPECT_EQ(10, (*ptr2).getValue());
             EXPECT_EQ(1, Tracker::instance_count);
         }
         EXPECT_EQ(0, Tracker::instance_count);
@@ -149,7 +169,9 @@ namespace test {
             EXPECT_EQ(1, Tracker::instance_count);
             ASSERT_TRUE(ptr);
             EXPECT_EQ(rawPtr, ptr.get());
+            EXPECT_EQ(rawPtr, &*ptr);
             EXPECT_EQ(10, ptr->getValue());
+            EXPECT_EQ(10, (*ptr).getValue());
         }
         EXPECT_EQ(0, Tracker::instance_count);
     }
@@ -200,6 +222,8 @@ namespace test {
             ASSERT_TRUE(ptr);
             EXPECT_EQ(rawNewPtr, ptr.get());
             EXPECT_EQ(20, ptr->getValue());
+            EXPECT_EQ(rawNewPtr, &*ptr);
+            EXPECT_EQ(20, (*ptr).getValue());
             EXPECT_EQ(1, Tracker::instance_count);
         }
         EXPECT_EQ(0, Tracker::instance_count);
