@@ -49,6 +49,20 @@ namespace test {
             int value_{};
         };
 
+        template <typename T>
+        class CountingDeleter {
+        public:
+
+            int* calledCntPtr{};
+
+            CountingDeleter(int* ptr): calledCntPtr{ptr} {}
+
+            void operator()(T* ptr) const noexcept {
+                delete ptr;
+                ++(*calledCntPtr);
+            }
+        };
+
         class UniquePtrTest : public ::testing::Test {
         protected:
 
@@ -64,11 +78,21 @@ namespace test {
     static_assert(std::is_move_constructible_v<bb::unique_ptr<Tracker>>);
     static_assert(std::is_move_assignable_v<bb::unique_ptr<Tracker>>);
 
+    static_assert(!std::is_copy_constructible_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
+    static_assert(!std::is_copy_assignable_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
+    static_assert(std::is_move_constructible_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
+    static_assert(std::is_move_assignable_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
+
     static_assert(std::is_nothrow_default_constructible_v<bb::unique_ptr<Tracker>>);
     static_assert(std::is_nothrow_constructible_v<bb::unique_ptr<Tracker>, Tracker*>);
     static_assert(std::is_nothrow_move_constructible_v<bb::unique_ptr<Tracker>>);
     static_assert(std::is_nothrow_move_assignable_v<bb::unique_ptr<Tracker>>);
     static_assert(std::is_nothrow_destructible_v<bb::unique_ptr<Tracker>>);
+
+    static_assert(std::is_nothrow_constructible_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>, Tracker*, CountingDeleter<Tracker>>);
+    static_assert(std::is_nothrow_move_constructible_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
+    static_assert(std::is_nothrow_move_assignable_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
+    static_assert(std::is_nothrow_destructible_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
 
     static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().get()));
     static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().release()));
@@ -76,6 +100,8 @@ namespace test {
     static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().reset(std::declval<Tracker*>())));
     static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().operator*()));
     static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().operator->()));
+    static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().get_deleter()));
+    static_assert(noexcept(std::declval<const bb::unique_ptr<Tracker>>().get_deleter()));
     static_assert(noexcept(static_cast<bool>(std::declval<bb::unique_ptr<Tracker>>())));
 
     TEST_F(UniquePtrTest, DefaultConstructorEmptyPtr) {
@@ -237,6 +263,111 @@ namespace test {
         EXPECT_EQ(0, Tracker::instance_count);
         EXPECT_FALSE(ptr);
         EXPECT_EQ(nullptr, ptr.get());
+    }
+
+    TEST_F(UniquePtrTest, CustomDeleterNotCalledOnNullptr) {
+        int expectedCnt = 0;
+        {
+            CountingDeleter<Tracker> deleter(&expectedCnt);
+            Tracker* rawPtr = nullptr;
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr(rawPtr, deleter);
+            EXPECT_EQ(0, expectedCnt);
+        }
+        
+        EXPECT_EQ(0, expectedCnt);
+    }
+
+    TEST_F(UniquePtrTest, CustomDeleterCallOnRealPtr) {
+        int expectedCnt = 0;
+        {
+            CountingDeleter<Tracker> deleter(&expectedCnt);
+            Tracker* rawPtr = new Tracker(10);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr(rawPtr, deleter);
+            EXPECT_EQ(0, expectedCnt);
+        }
+        
+        EXPECT_EQ(1, expectedCnt);
+    }
+
+    TEST_F(UniquePtrTest, CustomDeleterCallOnReset) {
+        int expectedCnt = 0;
+        {
+            CountingDeleter<Tracker> deleter(&expectedCnt);
+            Tracker* rawPtr = new Tracker(10);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr(rawPtr, deleter);
+            ptr.reset();
+            EXPECT_EQ(1, expectedCnt);
+        }
+        EXPECT_EQ(1, expectedCnt);
+    }
+
+    TEST_F(UniquePtrTest, CustomDeleterCallOnResetNewPtr) {
+        int expectedCnt = 0;
+        {
+            CountingDeleter<Tracker> deleter(&expectedCnt);
+            Tracker* rawPtr = new Tracker(10);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr(rawPtr, deleter);
+            ptr.reset(new Tracker(20));
+            EXPECT_EQ(1, expectedCnt);
+        }
+        EXPECT_EQ(2, expectedCnt);
+    }
+
+    TEST_F(UniquePtrTest, CustomDeleterNotCalledOnRelease) {
+        int expectedCnt = 0;
+        Tracker* rawPtr = new Tracker(10);
+        {
+            CountingDeleter<Tracker> deleter(&expectedCnt);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr(rawPtr, deleter);
+            ptr.release();
+            EXPECT_EQ(0, expectedCnt);
+        }
+        EXPECT_EQ(0, expectedCnt);
+        delete rawPtr;
+    }
+
+    TEST_F(UniquePtrTest, CustomDeleterOnMoveConstructor) {
+        int expectedCnt = 0;
+        {
+            CountingDeleter<Tracker> deleter(&expectedCnt);
+            Tracker* rawPtr = new Tracker(10);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr1(rawPtr, deleter);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr2 = std::move(ptr1);
+            ASSERT_EQ(0, expectedCnt);
+        }
+        ASSERT_EQ(1, expectedCnt);
+    }
+
+    TEST_F(UniquePtrTest, CustomDeleterOnMoveAssignment) {
+        int expectedCnt1 = 0;
+        int expectedCnt2 = 0;
+        {
+            CountingDeleter<Tracker> deleter1(&expectedCnt1);
+            CountingDeleter<Tracker> deleter2(&expectedCnt2);
+            Tracker* rawPtr1 = new Tracker(10);
+            Tracker* rawPtr2 = new Tracker(20);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr1(rawPtr1, deleter1);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr2(rawPtr2, deleter2);
+            ptr2 = std::move(ptr1);
+            ASSERT_EQ(0, expectedCnt1);
+            ASSERT_EQ(1, expectedCnt2);
+        }
+        ASSERT_EQ(1, expectedCnt1);
+        ASSERT_EQ(1, expectedCnt2);
+    }
+
+    TEST_F(UniquePtrTest, GetDeleterChangePtr) {
+        int count = 0;
+        int otherCount = 0;
+        {
+            Tracker* rawPtr = new Tracker(10);
+            CountingDeleter<Tracker> deleter(&count);
+            bb::unique_ptr<Tracker, CountingDeleter<Tracker>> ptr(rawPtr, deleter);
+            CountingDeleter<Tracker>& deleter1 = ptr.get_deleter();
+            deleter1.calledCntPtr = &otherCount;
+        }
+        EXPECT_EQ(0, count);
+        EXPECT_EQ(1, otherCount);
     }
 
 }
