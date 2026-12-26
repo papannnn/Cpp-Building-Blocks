@@ -73,7 +73,7 @@ namespace bb {
 
     private:
         T* ptr_{nullptr};
-        Deleter deleter_{};
+        [[no_unique_address]] Deleter deleter_{};
     };
 
 }
