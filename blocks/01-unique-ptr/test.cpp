@@ -71,11 +71,23 @@ namespace test {
             }
 
         };
+
+        struct FinalDeleter final {
+            void operator()(Tracker* ptr) const noexcept {
+                delete ptr;
+            }
+        };
+
+        void deleteFunc(Tracker* ptr) {
+            delete ptr;
+        }
     }
 
     static_assert(sizeof(bb::unique_ptr<Tracker>) == 8);
     static_assert(sizeof(bb::unique_ptr<Tracker, decltype([](Tracker* ptr) { delete ptr; })>) == 8);
     static_assert(sizeof(bb::unique_ptr<Tracker, CountingDeleter<Tracker>>) == 16);
+    static_assert(sizeof(bb::unique_ptr<Tracker, decltype(&deleteFunc)>) == 16);
+    static_assert(sizeof(bb::unique_ptr<Tracker, FinalDeleter>) == 16);
     
 
     static_assert(!std::is_copy_constructible_v<bb::unique_ptr<Tracker>>);
