@@ -43,6 +43,14 @@ namespace bb {
             return *this;
         }
 
+        template <typename U, typename E>
+        requires std::is_convertible_v<U*, T*> && std::is_assignable_v<Deleter&, E>
+        unique_ptr& operator=(unique_ptr<U, E>&& that) noexcept {
+            reset(that.release());
+            get_deleter() = std::move(that.get_deleter());
+            return *this;
+        }
+
         ~unique_ptr() {
             if (ptr_ != nullptr) {
                 get_deleter()(ptr_);

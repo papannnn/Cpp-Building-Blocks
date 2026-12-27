@@ -476,4 +476,25 @@ namespace test {
         EXPECT_EQ(1, counter);
     }
 
+    TEST_F(UniquePtrTest, ConvertibleMoveAssignment) {
+        int count = 0;
+        Derived* rawPtrDerived = new Derived{10};
+        Base* rawPtrBase = new Base{20};
+        CountingDeleter<Base> deleter{&count};
+        {
+            bb::unique_ptr<Derived, CountingDeleter<Base>> derived{rawPtrDerived, deleter};
+            bb::unique_ptr<Base, CountingDeleter<Base>> base{rawPtrBase, deleter};
+
+            EXPECT_EQ(0, count);
+
+            base = std::move(derived);
+            
+            EXPECT_EQ(1, count);
+            EXPECT_FALSE(derived);
+            EXPECT_TRUE(base);
+            EXPECT_EQ(rawPtrDerived, base.get());
+        }
+        EXPECT_EQ(2, count);
+    }
+
 }
