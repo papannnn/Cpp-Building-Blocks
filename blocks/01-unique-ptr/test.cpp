@@ -10,6 +10,26 @@ namespace test {
 
     namespace {
 
+        class Base {
+        public:
+
+            explicit Base(int value) noexcept : value_{value} {}
+
+            virtual ~Base() = default;
+
+            int getValue() {
+                return value_;
+            }
+
+        private:
+            int value_{};
+        };
+
+        class Derived : public Base {
+        public:
+            explicit Derived(int value) noexcept : Base{value} {}
+        };
+
         class Tracker {
         public:
             inline static int instance_count = 0;
@@ -430,6 +450,30 @@ namespace test {
         auto ptr = bb::make_unique<Dummy>(v);
         ptr->val = 20;
         EXPECT_EQ(20, v);
+    }
+
+    TEST_F(UniquePtrTest, ConvertibleToTheirBaseClass) {
+        bb::unique_ptr<Derived> derived = bb::make_unique<Derived>(10);
+        ASSERT_TRUE(derived);
+        EXPECT_EQ(10, derived->getValue());
+        bb::unique_ptr<Base> base = std::move(derived);
+        ASSERT_TRUE(base);
+        EXPECT_FALSE(derived);
+        EXPECT_EQ(10, base->getValue());
+    }
+
+    TEST_F(UniquePtrTest, ConvertibleAndDeleterWorks) {
+        int counter = 0;
+        Derived* rawPtr = new Derived(10);
+        CountingDeleter<Base> deleter{&counter};
+        bb::unique_ptr<Derived, CountingDeleter<Base>> derived(rawPtr, deleter);
+        {
+            bb::unique_ptr<Base, CountingDeleter<Base>> base = std::move(derived);
+            EXPECT_FALSE(derived);
+            EXPECT_EQ(rawPtr, base.get());
+            EXPECT_EQ(0, counter);
+        }
+        EXPECT_EQ(1, counter);
     }
 
 }

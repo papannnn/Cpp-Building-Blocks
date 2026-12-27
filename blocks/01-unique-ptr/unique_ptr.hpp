@@ -1,5 +1,6 @@
 #pragma once
 
+#include <type_traits>
 #include <utility>
 
 #include "deleter_holder.hpp"
@@ -11,6 +12,13 @@ namespace bb {
         void operator()(T* ptr) const noexcept {
             delete ptr;
         }
+
+        default_delete() = default;
+
+        template <typename U>
+        requires std::is_convertible_v<U*, T*>
+        default_delete(const default_delete<U>&) noexcept {}
+
     };
 
     template <typename T, typename Deleter = default_delete<T>>
@@ -20,6 +28,10 @@ namespace bb {
         unique_ptr() = default;
         explicit unique_ptr(T* ptr) noexcept: ptr_{ptr}  {}
         explicit unique_ptr(T* ptr, Deleter deleter) noexcept : bb::detail::deleter_holder<Deleter>{std::move(deleter)}, ptr_{ptr} {}
+
+        template<typename U, typename E>
+        requires std::is_convertible_v<U*, T*> && std::is_convertible_v<E, Deleter>
+        unique_ptr(unique_ptr<U, E>&& that) noexcept : bb::detail::deleter_holder<Deleter>{std::move(that.get_deleter())}, ptr_{that.release()} {}
 
         unique_ptr(const unique_ptr&) = delete;
         unique_ptr& operator=(const unique_ptr&) = delete;
