@@ -1,3 +1,4 @@
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -385,6 +386,50 @@ namespace test {
         }
         EXPECT_EQ(0, count);
         EXPECT_EQ(1, otherCount);
+    }
+
+    TEST_F(UniquePtrTest, MakeUniqueReturnProperObject) {
+        {
+            auto ptr = bb::make_unique<Tracker>(10);
+            ASSERT_TRUE(ptr);
+            EXPECT_EQ(10, ptr->getValue());
+            EXPECT_EQ(1, Tracker::instance_count);
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
+    }
+
+    TEST_F(UniquePtrTest, MakeUniqueReturnDefault) {
+        auto ptr = bb::make_unique<int>();
+        ASSERT_TRUE(ptr);
+        EXPECT_EQ(0, *ptr);
+    }
+
+    TEST_F(UniquePtrTest, MakeUniqueMultipleParameter) {
+        auto ptr = bb::make_unique<std::string>(3, 'a');
+        ASSERT_TRUE(ptr);
+        EXPECT_EQ("aaa", *ptr);
+    }
+
+    TEST_F(UniquePtrTest, MakeUniqueMoveTheParam) {
+        auto before = bb::make_unique<int>(5);
+        ASSERT_TRUE(before);
+        int* rawPtr = before.get();
+        auto after = bb::make_unique<bb::unique_ptr<int>>(std::move(before));
+        ASSERT_TRUE(after);
+        EXPECT_FALSE(before);
+        EXPECT_EQ(5, **after);
+        EXPECT_EQ(rawPtr, after->get());
+    }
+
+    TEST_F(UniquePtrTest, MakeUniqueRespectReference) {
+        struct Dummy {
+            int& val;
+        };
+        
+        int v = 10;
+        auto ptr = bb::make_unique<Dummy>(v);
+        ptr->val = 20;
+        EXPECT_EQ(20, v);
     }
 
 }
