@@ -30,7 +30,7 @@ Tick a block only when it meets the [definition of done](#definition-of-done).
 
 ### Difficulty 1: warm-up
 
-- [ ] **1. `unique_ptr`** (L4): RAII, move-only types, custom deleters, empty base optimization.
+- [x] **1. `unique_ptr`** (L4): RAII, move-only types, custom deleters, empty base optimization.
   - *Test:* deleter runs exactly once, self-move, `reset`, `sizeof` equals a raw pointer.
 - [ ] **2. Ring buffer, single-threaded** (L3): index wrapping, full vs. empty, power-of-two masking. The base for the SPSC queue.
   - *Test:* wraparound, full and empty edges, capacity of 1.
