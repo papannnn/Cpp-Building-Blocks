@@ -132,6 +132,10 @@ namespace test {
     static_assert(std::is_nothrow_move_assignable_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
     static_assert(std::is_nothrow_destructible_v<bb::unique_ptr<Tracker, CountingDeleter<Tracker>>>);
 
+    static_assert(std::is_constructible_v<bb::unique_ptr<Base[]>, Base*>);
+    static_assert(!std::is_constructible_v<bb::unique_ptr<Base[]>, Derived*>);
+    static_assert(sizeof(bb::unique_ptr<Base[]>) == 8);
+
     static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().get()));
     static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().release()));
     static_assert(noexcept(std::declval<bb::unique_ptr<Tracker>>().reset()));
@@ -495,6 +499,168 @@ namespace test {
             EXPECT_EQ(rawPtrDerived, base.get());
         }
         EXPECT_EQ(2, count);
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayDefaultConstructor) {
+        bb::unique_ptr<Tracker[]> ptr;
+        EXPECT_EQ(0, Tracker::instance_count);
+        EXPECT_EQ(nullptr, ptr.get());
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayDestroyObjectEndOfScope) {
+        {
+            Tracker* rawPtr = new Tracker[3]{10, 20, 30};
+            bb::unique_ptr<Tracker[]> ptr(rawPtr);
+            ASSERT_TRUE(ptr);
+            EXPECT_EQ(3, Tracker::instance_count);
+            EXPECT_EQ(10, ptr[0].getValue());
+            EXPECT_EQ(20, ptr[1].getValue());
+            EXPECT_EQ(30, ptr[2].getValue());
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayMoveConstructor) {
+        {
+            Tracker* rawPtr = new Tracker[3]{10, 20, 30};
+            bb::unique_ptr<Tracker[]> ptr(rawPtr);
+            ASSERT_TRUE(ptr);
+            bb::unique_ptr<Tracker[]> ptr1 = std::move(ptr);
+            ASSERT_TRUE(ptr1);
+            ASSERT_FALSE(ptr);
+            EXPECT_EQ(3, Tracker::instance_count);
+            EXPECT_EQ(10, ptr1[0].getValue());
+            EXPECT_EQ(20, ptr1[1].getValue());
+            EXPECT_EQ(30, ptr1[2].getValue());
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayMoveAssignment) {
+        {
+            Tracker* rawPtr1 = new Tracker[3]{10, 20, 30};
+            Tracker* rawPtr2 = new Tracker[3]{40, 50, 60};
+
+            bb::unique_ptr<Tracker[]> ptr1(rawPtr1);
+            bb::unique_ptr<Tracker[]> ptr2{rawPtr2};
+
+            ASSERT_TRUE(ptr1);
+            ASSERT_TRUE(ptr2);
+            EXPECT_EQ(6, Tracker::instance_count);
+
+            ptr2 = std::move(ptr1);
+            
+            EXPECT_EQ(3, Tracker::instance_count);
+            EXPECT_FALSE(ptr1);
+            ASSERT_TRUE(ptr2);
+            EXPECT_EQ(10, ptr2[0].getValue());
+            EXPECT_EQ(20, ptr2[1].getValue());
+            EXPECT_EQ(30, ptr2[2].getValue());
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayMoveAssignmentToEmptyPtr) {
+        {
+            Tracker* rawPtr1 = new Tracker[3]{10, 20, 30};
+
+            bb::unique_ptr<Tracker[]> ptr1(rawPtr1);
+            bb::unique_ptr<Tracker[]> ptr2;
+
+            ASSERT_TRUE(ptr1);
+            ASSERT_FALSE(ptr2);
+            EXPECT_EQ(3, Tracker::instance_count);
+
+            ptr2 = std::move(ptr1);
+            
+            EXPECT_EQ(3, Tracker::instance_count);
+            EXPECT_FALSE(ptr1);
+            ASSERT_TRUE(ptr2);
+            EXPECT_EQ(10, ptr2[0].getValue());
+            EXPECT_EQ(20, ptr2[1].getValue());
+            EXPECT_EQ(30, ptr2[2].getValue());
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayRelease) {
+        Tracker* rawPtr1 = new Tracker[3]{10, 20, 30};
+        {
+            bb::unique_ptr<Tracker[]> ptr1(rawPtr1);
+
+            ASSERT_TRUE(ptr1);
+            EXPECT_EQ(3, Tracker::instance_count);
+
+            EXPECT_EQ(rawPtr1, ptr1.release());
+            ASSERT_FALSE(ptr1);
+        }
+        EXPECT_EQ(3, Tracker::instance_count);
+        delete[] rawPtr1;
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayReset) {
+        Tracker* rawPtr1 = new Tracker[3]{10, 20, 30};
+        {
+            bb::unique_ptr<Tracker[]> ptr1(rawPtr1);
+
+            ASSERT_TRUE(ptr1);
+            EXPECT_EQ(3, Tracker::instance_count);
+
+            ptr1.reset();
+            EXPECT_EQ(0, Tracker::instance_count);
+            ASSERT_FALSE(ptr1);
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayResetNullptr) {
+        Tracker* rawPtr1 = new Tracker[3]{10, 20, 30};
+        {
+            bb::unique_ptr<Tracker[]> ptr1(rawPtr1);
+
+            ASSERT_TRUE(ptr1);
+            EXPECT_EQ(3, Tracker::instance_count);
+
+            ptr1.reset(nullptr);
+            EXPECT_EQ(0, Tracker::instance_count);
+            ASSERT_FALSE(ptr1);
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayResetNewPtr) {
+        Tracker* rawPtr1 = new Tracker[3]{10, 20, 30};
+        {
+            bb::unique_ptr<Tracker[]> ptr1(rawPtr1);
+
+            ASSERT_TRUE(ptr1);
+            EXPECT_EQ(3, Tracker::instance_count);
+
+            Tracker* rawPtr2 = new Tracker[1]{40};
+            ptr1.reset(rawPtr2);
+            EXPECT_EQ(1, Tracker::instance_count);
+            ASSERT_TRUE(ptr1);
+            EXPECT_EQ(rawPtr2, ptr1.get());
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
+    }
+
+    TEST_F(UniquePtrTest, UniquePtrArrayWriteThroughOperator) {
+        Tracker* rawPtr1 = new Tracker[3]{10, 20, 30};
+        {
+            bb::unique_ptr<Tracker[]> ptr1(rawPtr1);
+
+            ASSERT_TRUE(ptr1);
+            EXPECT_EQ(3, Tracker::instance_count);
+
+            ptr1[1] = Tracker(25);
+            ASSERT_TRUE(ptr1);
+            EXPECT_EQ(3, Tracker::instance_count);
+            EXPECT_EQ(10, ptr1[0].getValue());
+            EXPECT_EQ(25, ptr1[1].getValue());
+            EXPECT_EQ(30, ptr1[2].getValue());
+        }
+        EXPECT_EQ(0, Tracker::instance_count);
     }
 
 }
