@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <cstddef>
 #include <initializer_list>
 #include <memory>
@@ -30,9 +31,7 @@ namespace bb {
         }
 
         ~vector() {
-            for (std::size_t i = 0; i < size_; ++i) {
-                std::destroy_at(start_ + i);
-            }
+            clear();
             ::operator delete(start_);
         }
 
@@ -77,7 +76,11 @@ namespace bb {
             capacity_ = capacityNew;
         }
 
-        void pop_back() noexcept {}
+        void pop_back() noexcept {
+            assert(size_ > 0);
+            --size_;
+            std::destroy_at(start_ + size_);
+        }
         
         void reserve(std::size_t capacityNew) {
             if (capacityNew <= capacity_) {
@@ -101,7 +104,12 @@ namespace bb {
             return size_ == 0;
         }
 
-        void clear() noexcept {}
+        void clear() noexcept {
+            for (std::size_t i = 0; i < size_; ++i) {
+                std::destroy_at(start_ + i);
+            }
+            size_ = 0;
+        }
 
         T* begin() {
             return nullptr;
