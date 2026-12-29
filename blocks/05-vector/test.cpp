@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <utility>
 
 #include "vector.hpp"
@@ -119,5 +120,46 @@ namespace test {
         ASSERT_EQ(2, v.size());
         EXPECT_EQ(0, v[0].getValue());
         EXPECT_EQ(10, v[1].getValue());
+    }
+
+    TEST_F(VectorTest, PopBackOneTime) {
+        bb::vector<Tracker> v;
+        v.push_back(10);
+        v.push_back(20);
+        v.push_back(30);
+        std::size_t capacity = v.capacity();
+        v.pop_back();
+        ASSERT_EQ(2, v.size());
+        EXPECT_EQ(capacity, v.capacity());
+        EXPECT_EQ(10, v[0].getValue());
+        EXPECT_EQ(20, v[1].getValue());
+        EXPECT_EQ(2, Tracker::instance_count);
+    }
+
+    TEST_F(VectorTest, Clear) {
+        bb::vector<Tracker> v;
+        v.push_back(10);
+        v.push_back(20);
+        v.push_back(30);
+        std::size_t capacity = v.capacity();
+        v.clear();
+        EXPECT_EQ(0, v.size());
+        EXPECT_EQ(capacity, v.capacity());
+        EXPECT_EQ(0, Tracker::instance_count);
+        EXPECT_TRUE(v.empty());
+    }
+
+    TEST_F(VectorTest, PushBackAfterClear) {
+        bb::vector<Tracker> v;
+        v.push_back(10);
+        v.push_back(20);
+        v.push_back(30);
+        std::size_t capacity = v.capacity();
+        v.clear();
+        v.push_back(1);
+        ASSERT_EQ(1, v.size());
+        EXPECT_EQ(capacity, v.capacity());
+        EXPECT_EQ(1, v[0].getValue());
+        EXPECT_EQ(1, Tracker::instance_count);
     }
 }
