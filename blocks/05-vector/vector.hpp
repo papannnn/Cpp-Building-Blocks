@@ -2,6 +2,9 @@
 
 #include <cstddef>
 #include <initializer_list>
+#include <memory>
+#include <new>
+#include <utility>
 
 namespace bb {
 
@@ -26,7 +29,12 @@ namespace bb {
             return *this;
         }
 
-        ~vector() {}
+        ~vector() {
+            for (std::size_t i = 0; i < size_; ++i) {
+                std::destroy_at(start_ + i);
+            }
+            ::operator delete(start_);
+        }
 
         std::size_t size() const noexcept {
             return size_;
@@ -36,18 +44,61 @@ namespace bb {
             return capacity_;
         }
 
-        void push_back([[maybe_unused]] const T& val) {}
-        void push_back([[maybe_unused]] T&& val) {}
+        void push_back(const T& val) {
+            emplace_back(val);
+        }
+
+        void push_back(T&& val) {
+            emplace_back(std::move(val));
+        }
 
         template <typename ...Args>
-        void emplace_back([[maybe_unused]] Args&&... args) {}
+        void emplace_back(Args&&... args) {
+            if (size_ < capacity_) {
+                std::construct_at(start_ + size_, std::forward<Args>(args)...);
+                ++size_;
+                return;
+            }
+
+            std::size_t capacityNew = capacity_ == 0 ? 1 : capacity_ * 2;
+            std::size_t classSize = sizeof(T);
+            T* rawMemory = static_cast<T*>(::operator new(classSize * capacityNew));
+
+            std::construct_at(rawMemory + size_, std::forward<Args>(args)...);
+
+            for (std::size_t i = 0; i < size_; ++i) {
+                std::construct_at(rawMemory + i, std::move(start_[i]));
+                std::destroy_at(start_ + i);
+            }
+
+            ::operator delete(start_);
+            ++size_;
+            start_ = rawMemory;
+            capacity_ = capacityNew;
+        }
 
         void pop_back() noexcept {}
         
-        void reserve([[maybe_unused]] std::size_t capacity) {}
+        void reserve(std::size_t capacityNew) {
+            if (capacityNew <= capacity_) {
+                return;
+            }
+
+            std::size_t classSize = sizeof(T);
+            T* rawMemory = static_cast<T*>(::operator new(classSize * capacityNew));
+
+            for (std::size_t i = 0; i < size_; ++i) {
+                std::construct_at(rawMemory + i, std::move(start_[i]));
+                std::destroy_at(start_ + i);
+            }
+
+            ::operator delete(start_);
+            start_ = rawMemory;
+            capacity_ = capacityNew;
+        }
 
         bool empty() const noexcept {
-            return false;
+            return size_ == 0;
         }
 
         void clear() noexcept {}

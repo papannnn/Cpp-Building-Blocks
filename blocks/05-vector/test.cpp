@@ -102,4 +102,22 @@ namespace test {
         }
         EXPECT_EQ(0, Tracker::instance_count);
     }
+
+    TEST_F(VectorTest, PushBackOwnElement) {
+        bb::vector<Tracker> v;
+        v.push_back(10);     // the vector is now full: size 1, capacity 1
+        v.push_back(v[0]);   // push a copy of its own first element
+        ASSERT_EQ(2, v.size());
+        EXPECT_EQ(10, v[0].getValue());
+        EXPECT_EQ(10, v[1].getValue());
+    }
+
+    TEST_F(VectorTest, PushBackOwnElementMove) {
+        bb::vector<Tracker> v;
+        v.push_back(10);     // the vector is now full: size 1, capacity 1
+        v.push_back(std::move(v[0]));   // push a copy of its own first element
+        ASSERT_EQ(2, v.size());
+        EXPECT_EQ(0, v[0].getValue());
+        EXPECT_EQ(10, v[1].getValue());
+    }
 }
