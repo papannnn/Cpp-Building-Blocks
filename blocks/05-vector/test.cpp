@@ -1,4 +1,5 @@
 #include <cstddef>
+#include <stdexcept>
 #include <utility>
 
 #include "vector.hpp"
@@ -48,11 +49,59 @@ namespace test {
             int value_{};
         };
 
+        class ThrowOnCopyTracker {
+        public:
+            inline static int instance_count = 0;
+            inline static int copy_count = 0;
+            static const int throw_when = 3;
+
+            ThrowOnCopyTracker(int value) noexcept: value_{value} {
+                ++instance_count;
+            }
+
+            ThrowOnCopyTracker(const ThrowOnCopyTracker& that): value_{that.value_} {
+                ++copy_count;
+                if (copy_count == throw_when) {
+                    throw std::runtime_error("");
+                }
+                ++instance_count;
+            }
+
+            ThrowOnCopyTracker(ThrowOnCopyTracker&& that) noexcept: value_{std::exchange(that.value_, 0)} {
+                ++instance_count;
+            }
+
+            ThrowOnCopyTracker& operator=(const ThrowOnCopyTracker& that) noexcept {
+                value_ = that.value_;
+                return *this;
+            }
+
+            ThrowOnCopyTracker& operator=(ThrowOnCopyTracker&& that) noexcept {
+                if (this != &that) {
+                    value_ = std::exchange(that.value_, 0);
+                }
+                return *this;
+            }
+
+            ~ThrowOnCopyTracker() {
+                --instance_count;
+            }
+
+            int getValue() const noexcept {
+                return value_;
+            }
+        
+        private:
+            int value_{};
+        };
+
         class VectorTest : public ::testing::Test {
         protected:
 
             void SetUp() override {
                 Tracker::instance_count = 0;
+                ThrowOnCopyTracker::instance_count = 0;
+                ThrowOnCopyTracker::copy_count = 0;
             }
 
         };
@@ -161,5 +210,47 @@ namespace test {
         EXPECT_EQ(capacity, v.capacity());
         EXPECT_EQ(1, v[0].getValue());
         EXPECT_EQ(1, Tracker::instance_count);
+    }
+
+    TEST_F(VectorTest, CopyConstructor) {
+        bb::vector<Tracker> v1;
+        v1.push_back(1);
+        v1.push_back(2);
+        v1.push_back(3);
+
+        bb::vector<Tracker> v2(v1);
+        ASSERT_EQ(v1.size(), v2.size());
+        EXPECT_EQ(3, v2.capacity());
+
+        EXPECT_EQ(v1[0].getValue(), v2[0].getValue());
+        EXPECT_EQ(v1[1].getValue(), v2[1].getValue());
+        EXPECT_EQ(v1[2].getValue(), v2[2].getValue());
+
+        v2[1] = 20;
+        EXPECT_EQ(2, v1[1].getValue());
+        EXPECT_EQ(20, v2[1].getValue());
+        EXPECT_EQ(6, Tracker::instance_count);
+    }
+
+    TEST_F(VectorTest, CopyConstructorEmpty) {
+        bb::vector<Tracker> v1;
+        bb::vector<Tracker> v2(v1);
+
+        EXPECT_EQ(0, Tracker::instance_count);
+        EXPECT_EQ(0, v2.size());
+        EXPECT_EQ(0, v2.capacity());
+        EXPECT_TRUE(v2.empty());
+    }
+
+    TEST_F(VectorTest, ThrowOnCopy) {
+        bb::vector<ThrowOnCopyTracker> v1;
+        v1.push_back(1);
+        v1.push_back(2);
+        v1.push_back(3);
+        v1.push_back(4);
+        v1.push_back(5);
+
+        EXPECT_THROW(bb::vector<ThrowOnCopyTracker> v2(v1), std::runtime_error);
+        EXPECT_EQ(5, ThrowOnCopyTracker::instance_count);
     }
 }
