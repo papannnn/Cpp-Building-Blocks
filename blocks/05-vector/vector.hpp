@@ -19,7 +19,14 @@ namespace bb {
 
         vector([[maybe_unused]] std::initializer_list<T> list) {}
 
-        vector([[maybe_unused]] const vector<T>& that) {}
+        vector(const vector<T>& that): vector() {
+            reserve(that.size());
+            for (std::size_t i = 0; i < that.size(); ++i) {
+                std::construct_at(start_ + i, that[i]);
+                ++size_;
+            }
+        }
+
         vector([[maybe_unused]] vector<T>&& that) noexcept {}
 
         vector& operator=([[maybe_unused]] const vector<T>& that) {
