@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 #include "vector.hpp"
@@ -106,6 +107,8 @@ namespace test {
 
         };
     }
+
+    static_assert(std::is_nothrow_move_constructible_v<bb::vector<Tracker>>);
     
     TEST_F(VectorTest, DefaultConstructed) {
         bb::vector<Tracker> v;
@@ -336,5 +339,33 @@ namespace test {
         EXPECT_EQ(6, v2[1].getValue());
         EXPECT_EQ(7, v2[2].getValue());
         EXPECT_EQ(8, v2[3].getValue());
+    }
+
+    TEST_F(VectorTest, MoveConstructor) {
+        bb::vector<Tracker> v1;
+        v1.push_back(1);
+        v1.push_back(2);
+        v1.push_back(3);
+
+        void* ptr = &v1[0];
+        std::size_t size = v1.size();
+        std::size_t capacity = v1.capacity();
+
+        EXPECT_EQ(3, Tracker::instance_count);
+
+        bb::vector<Tracker> v2 = std::move(v1);
+        
+        EXPECT_EQ(3, Tracker::instance_count);
+        EXPECT_EQ(0, v1.size());
+        EXPECT_EQ(0, v1.capacity());
+        EXPECT_TRUE(v1.empty());
+        
+        EXPECT_EQ(ptr, &v2[0]);
+        ASSERT_EQ(size, v2.size());
+        EXPECT_EQ(capacity, v2.capacity());
+
+        EXPECT_EQ(1, v2[0].getValue());
+        EXPECT_EQ(2, v2[1].getValue());
+        EXPECT_EQ(3, v2[2].getValue());
     }
 }
