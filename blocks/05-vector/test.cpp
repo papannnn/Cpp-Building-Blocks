@@ -122,6 +122,10 @@ namespace test {
     static_assert(std::is_nothrow_move_constructible_v<bb::vector<Tracker>>);
     static_assert(std::is_nothrow_move_assignable_v<bb::vector<Tracker>>);
     static_assert(!std::is_convertible_v<std::size_t, bb::vector<Tracker>>);
+
+    static_assert(std::is_same_v<decltype(std::declval<const bb::vector<int>&>().begin()), const int*>);
+    static_assert(std::is_same_v<decltype(std::declval<const bb::vector<int>&>().data()),  const int*>);
+    static_assert(std::is_same_v<decltype(std::declval<const bb::vector<int>&>()[0]),      const int&>);
     
     TEST_F(VectorTest, DefaultConstructed) {
         bb::vector<Tracker> v;
@@ -572,6 +576,43 @@ namespace test {
     TEST_F(VectorTest, ConstructorCountValExceptionSafety) {
         EXPECT_THROW(bb::vector<ThrowOnCopyTracker> v(5, 1), std::runtime_error);
         EXPECT_EQ(0, ThrowOnCopyTracker::instance_count);
+    }
+
+    TEST_F(VectorTest, At) {
+        bb::vector<int> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(3, v.at(2));
+        EXPECT_EQ(5, v.at(4));
+        EXPECT_THROW(v.at(5), std::out_of_range);
+    }
+
+    TEST_F(VectorTest, FrontBack) {
+        bb::vector<int> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(1, v.front());
+        EXPECT_EQ(5, v.back());
+
+        v.front() = 99;
+        v.back() = 20;
+        EXPECT_EQ(99, v.front());
+        EXPECT_EQ(20, v.back());
+
+        EXPECT_EQ(99, v[0]);
+        EXPECT_EQ(20, v[4]);
+    }
+
+    TEST_F(VectorTest, Data) {
+        bb::vector<int> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(&v[0], v.data());
+    }
+
+    TEST_F(VectorTest, BeginEnd) {
+        bb::vector<int> v{1, 2, 3, 4, 5};
+        std::size_t i = 0;
+        for (const auto& num : v) {
+            EXPECT_EQ(v[i++], num);
+        }
+
+        EXPECT_EQ(5, i);
+        EXPECT_EQ(5, v.end() - v.begin());
     }
 
 }
