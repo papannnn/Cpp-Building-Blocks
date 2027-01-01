@@ -109,6 +109,7 @@ namespace test {
     }
 
     static_assert(std::is_nothrow_move_constructible_v<bb::vector<Tracker>>);
+    static_assert(std::is_nothrow_move_assignable_v<bb::vector<Tracker>>);
     
     TEST_F(VectorTest, DefaultConstructed) {
         bb::vector<Tracker> v;
@@ -367,5 +368,53 @@ namespace test {
         EXPECT_EQ(1, v2[0].getValue());
         EXPECT_EQ(2, v2[1].getValue());
         EXPECT_EQ(3, v2[2].getValue());
+    }
+
+    TEST_F(VectorTest, MoveAssignment) {
+        bb::vector<Tracker> v1;
+        v1.push_back(1);
+        v1.push_back(2);
+        v1.push_back(3);
+        v1.push_back(4);
+        v1.push_back(5);
+
+        bb::vector<Tracker> v2;
+        v2.push_back(6);
+        v2.push_back(7);
+        v2.push_back(8);
+
+        EXPECT_EQ(8, Tracker::instance_count);
+        v2 = std::move(v1);
+        EXPECT_EQ(5, Tracker::instance_count);
+        EXPECT_EQ(5, v2.size());
+        EXPECT_EQ(8, v2.capacity());
+
+        EXPECT_EQ(0, v1.size());
+        EXPECT_EQ(0, v1.capacity());
+        EXPECT_TRUE(v1.empty());
+
+        EXPECT_EQ(1, v2[0].getValue());
+        EXPECT_EQ(2, v2[1].getValue());
+        EXPECT_EQ(3, v2[2].getValue());
+        EXPECT_EQ(4, v2[3].getValue());
+        EXPECT_EQ(5, v2[4].getValue());
+    }
+
+    TEST_F(VectorTest, MoveAssignmentSelfAssignment) {
+        bb::vector<Tracker> v2;
+        v2.push_back(6);
+        v2.push_back(7);
+        v2.push_back(8);
+
+        auto& alias = v2;
+        EXPECT_EQ(3, Tracker::instance_count);
+
+        v2 = std::move(alias);
+        EXPECT_EQ(3, Tracker::instance_count);
+        EXPECT_EQ(3, v2.size());
+
+        EXPECT_EQ(6, v2[0].getValue());
+        EXPECT_EQ(7, v2[1].getValue());
+        EXPECT_EQ(8, v2[2].getValue());
     }
 }
