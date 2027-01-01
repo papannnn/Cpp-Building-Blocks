@@ -77,11 +77,34 @@ namespace bb {
             std::size_t capacityNew = capacity_ == 0 ? 1 : capacity_ * 2;
             std::size_t classSize = sizeof(T);
             T* rawMemory = static_cast<T*>(::operator new(classSize * capacityNew));
+            
+            bool tailConstructed = false;
+            std::size_t constructedCnt = 0;
 
-            std::construct_at(rawMemory + size_, std::forward<Args>(args)...);
+            try {
+                std::construct_at(rawMemory + size_, std::forward<Args>(args)...);
+                tailConstructed = true;
+
+                for (std::size_t i = 0; i < size_; ++i) {
+                    std::construct_at(rawMemory + i, std::move_if_noexcept(start_[i]));
+                    ++constructedCnt;
+                }
+            } catch (...) {
+
+                if (tailConstructed) {
+                    std::destroy_at(rawMemory + size_);
+                }
+
+                for (std::size_t i = 0; i < constructedCnt; ++i) {
+                    std::destroy_at(rawMemory + i);
+                }
+
+                ::operator delete(rawMemory);
+
+                throw;
+            }
 
             for (std::size_t i = 0; i < size_; ++i) {
-                std::construct_at(rawMemory + i, std::move(start_[i]));
                 std::destroy_at(start_ + i);
             }
 
@@ -104,9 +127,26 @@ namespace bb {
 
             std::size_t classSize = sizeof(T);
             T* rawMemory = static_cast<T*>(::operator new(classSize * capacityNew));
+            std::size_t constructedCnt = 0;
+
+            try {
+                for (std::size_t i = 0; i < size_; ++i) {
+                    std::construct_at(rawMemory + i, std::move_if_noexcept(start_[i]));
+                    ++constructedCnt;
+                }
+            } catch (...) {
+
+                for (std::size_t i = 0 ; i < constructedCnt; ++i) {
+                    std::destroy_at(rawMemory + i);
+                }
+
+                ::operator delete(rawMemory);
+
+                throw;
+            }
+            
 
             for (std::size_t i = 0; i < size_; ++i) {
-                std::construct_at(rawMemory + i, std::move(start_[i]));
                 std::destroy_at(start_ + i);
             }
 
