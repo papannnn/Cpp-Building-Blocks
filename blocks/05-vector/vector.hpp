@@ -29,7 +29,11 @@ namespace bb {
 
         vector([[maybe_unused]] vector<T>&& that) noexcept {}
 
-        vector& operator=([[maybe_unused]] const vector<T>& that) {
+        vector& operator=(const vector<T>& that) {
+            vector<T> tmp(that);
+            
+            swap(tmp);
+
             return *this;
         }
 
@@ -132,6 +136,12 @@ namespace bb {
 
         const T& operator[]([[maybe_unused]] std::size_t idx) const noexcept {
             return start_[idx];
+        }
+
+        void swap(vector<T>& other) noexcept {
+            std::swap(size_, other.size_);
+            std::swap(capacity_, other.capacity_);
+            std::swap(start_, other.start_);
         }
 
     private:

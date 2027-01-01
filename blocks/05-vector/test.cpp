@@ -253,4 +253,88 @@ namespace test {
         EXPECT_THROW(bb::vector<ThrowOnCopyTracker> v2(v1), std::runtime_error);
         EXPECT_EQ(5, ThrowOnCopyTracker::instance_count);
     }
+
+    TEST_F(VectorTest, CopyAssignment) {
+        bb::vector<Tracker> v1;
+        v1.push_back(1);
+        v1.push_back(2);
+        v1.push_back(3);
+        v1.push_back(4);
+        v1.push_back(5);
+
+        bb::vector<Tracker> v2;
+        v2.push_back(6);
+        v2.push_back(7);
+        v2.push_back(8);
+
+        EXPECT_EQ(8, Tracker::instance_count);
+        v2 = v1;
+        EXPECT_EQ(10, Tracker::instance_count);
+        EXPECT_EQ(5, v2.size());
+        EXPECT_EQ(5, v2.capacity());
+
+        EXPECT_EQ(5, v1.size());
+        EXPECT_EQ(8, v1.capacity());
+
+        for (std::size_t i = 0; i < v1.size(); ++i) {
+            EXPECT_EQ(v1[i].getValue(), v2[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, CopyAssignmentFromEmptyVector) {
+        bb::vector<Tracker> v1;
+        
+        bb::vector<Tracker> v2;
+        v2.push_back(6);
+        v2.push_back(7);
+        v2.push_back(8);
+
+        EXPECT_EQ(3, Tracker::instance_count);
+        v2 = v1;
+        EXPECT_EQ(0, Tracker::instance_count);
+
+        EXPECT_EQ(0, v2.size());
+        EXPECT_EQ(0, v1.size());
+    }
+
+    TEST_F(VectorTest, CopyAssignmentSelfAssignment) {
+        bb::vector<Tracker> v2;
+        v2.push_back(6);
+        v2.push_back(7);
+        v2.push_back(8);
+
+        auto& alias = v2;
+        EXPECT_EQ(3, Tracker::instance_count);
+
+        v2 = alias;
+        EXPECT_EQ(3, Tracker::instance_count);
+        EXPECT_EQ(3, v2.size());
+
+        EXPECT_EQ(6, v2[0].getValue());
+        EXPECT_EQ(7, v2[1].getValue());
+        EXPECT_EQ(8, v2[2].getValue());
+    }
+
+    TEST_F(VectorTest, CopyAssignmentThrowError) {
+        bb::vector<ThrowOnCopyTracker> v1;
+        v1.push_back(1);
+        v1.push_back(2);
+        v1.push_back(3);
+
+        bb::vector<ThrowOnCopyTracker> v2;
+        v2.push_back(5);
+        v2.push_back(6);
+        v2.push_back(7);
+        v2.push_back(8);
+
+        EXPECT_THROW(v2 = v1, std::runtime_error);
+        EXPECT_EQ(3, v1.size());
+        ASSERT_EQ(4, v2.size());
+
+        EXPECT_EQ(7, ThrowOnCopyTracker::instance_count);
+        EXPECT_EQ(5, v2[0].getValue());
+        EXPECT_EQ(6, v2[1].getValue());
+        EXPECT_EQ(7, v2[2].getValue());
+        EXPECT_EQ(8, v2[3].getValue());
+    }
 }
