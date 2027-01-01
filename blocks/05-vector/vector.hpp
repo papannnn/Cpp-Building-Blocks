@@ -14,10 +14,28 @@ namespace bb {
     public:
 
         vector() = default;
-        explicit vector([[maybe_unused]] std::size_t size) {}
-        vector([[maybe_unused]] std::size_t size, [[maybe_unused]] const T& val) {}
 
-        vector([[maybe_unused]] std::initializer_list<T> list) {}
+        explicit vector(std::size_t count): vector() {
+            reserve(count);
+            for (std::size_t i = 0; i < count; ++i) {
+                std::construct_at(start_ + i);
+                ++size_;
+            }
+        }
+
+        vector(std::size_t count, const T& val): vector() {
+            reserve(count);
+            for (std::size_t i = 0; i < count; ++i) {
+                push_back(val);
+            }
+        }
+
+        vector(std::initializer_list<T> list): vector() {
+            reserve(list.size());
+            for (std::size_t i = 0; i < list.size(); ++i) {
+                push_back(*(list.begin() + i));
+            }
+        }
 
         vector(const vector<T>& that): vector() {
             reserve(that.size());

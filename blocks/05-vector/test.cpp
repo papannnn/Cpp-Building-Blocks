@@ -121,6 +121,7 @@ namespace test {
 
     static_assert(std::is_nothrow_move_constructible_v<bb::vector<Tracker>>);
     static_assert(std::is_nothrow_move_assignable_v<bb::vector<Tracker>>);
+    static_assert(!std::is_convertible_v<std::size_t, bb::vector<Tracker>>);
     
     TEST_F(VectorTest, DefaultConstructed) {
         bb::vector<Tracker> v;
@@ -523,6 +524,54 @@ namespace test {
         EXPECT_EQ(2, v[1].getValue());
         EXPECT_EQ(3, v[2].getValue());
         EXPECT_EQ(4, v[3].getValue());
+    }
+
+    TEST_F(VectorTest, ConstructorCount) {
+        bb::vector<int> v(5);
+        ASSERT_EQ(5, v.size());
+        EXPECT_EQ(5, v.capacity());
+
+        for (std::size_t i = 0; i < 5; ++i) {
+            EXPECT_EQ(0, v[i]);
+        }
+    }
+
+    TEST_F(VectorTest, ConstructorCountWithVal) {
+        bb::vector<Tracker> v(5, 1);
+        ASSERT_EQ(5, v.size());
+        EXPECT_EQ(5, v.capacity());
+        EXPECT_EQ(5, Tracker::instance_count);
+
+        for (std::size_t i = 0; i < 5; ++i) {
+            EXPECT_EQ(1, v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, ConstructorInitializerList) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        ASSERT_EQ(5, v.size());
+        EXPECT_EQ(5, v.capacity());
+        EXPECT_EQ(5, Tracker::instance_count);
+
+        EXPECT_EQ(1, v[0].getValue());
+        EXPECT_EQ(2, v[1].getValue());
+        EXPECT_EQ(3, v[2].getValue());
+        EXPECT_EQ(4, v[3].getValue());
+        EXPECT_EQ(5, v[4].getValue());
+    }
+
+    TEST_F(VectorTest, ConstructorInitializerListOneVal) {
+        bb::vector<Tracker> v{5};
+        ASSERT_EQ(1, v.size());
+        EXPECT_EQ(1, v.capacity());
+        EXPECT_EQ(1, Tracker::instance_count);
+
+        EXPECT_EQ(5, v[0].getValue());
+    }
+
+    TEST_F(VectorTest, ConstructorCountValExceptionSafety) {
+        EXPECT_THROW(bb::vector<ThrowOnCopyTracker> v(5, 1), std::runtime_error);
+        EXPECT_EQ(0, ThrowOnCopyTracker::instance_count);
     }
 
 }
