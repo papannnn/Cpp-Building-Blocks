@@ -5,6 +5,7 @@
 #include <initializer_list>
 #include <memory>
 #include <new>
+#include <stdexcept>
 #include <utility>
 
 namespace bb {
@@ -185,11 +186,19 @@ namespace bb {
         }
 
         T* begin() {
-            return nullptr;
+            return start_;
         }
 
         T* end() {
-            return nullptr;
+            return start_ + size_;
+        }
+
+        const T* begin() const {
+            return start_;
+        }
+
+        const T* end() const {
+            return start_ + size_;
         }
 
         T& operator[]([[maybe_unused]] std::size_t idx) noexcept {
@@ -204,6 +213,50 @@ namespace bb {
             std::swap(size_, other.size_);
             std::swap(capacity_, other.capacity_);
             std::swap(start_, other.start_);
+        }
+
+        const T& at(std::size_t idx) const {
+            if (idx >= size_) {
+                throw std::out_of_range("");
+            }
+
+            return start_[idx];
+        }
+
+        T& at(std::size_t idx) {
+            if (idx >= size_) {
+                throw std::out_of_range("");
+            }
+
+            return start_[idx];
+        }
+
+        const T& front() const {
+            assert(size_ > 0);
+            return start_[0];
+        }
+
+        T& front() {
+            assert(size_ > 0);
+            return start_[0];
+        }
+
+        const T& back() const {
+            assert(size_ > 0);
+            return start_[size_ - 1];
+        }
+
+        T& back() {
+            assert(size_ > 0);
+            return start_[size_ - 1];
+        }
+
+        T* data() {
+            return start_;
+        }
+
+        const T* data() const {
+            return start_;
         }
 
     private:
