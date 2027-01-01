@@ -39,7 +39,9 @@ namespace bb {
             return *this;
         }
 
-        vector& operator=([[maybe_unused]] vector<T>&& that) noexcept {
+        vector& operator=(vector<T>&& that) noexcept {
+            vector<T> tmp(std::move(that));
+            swap(tmp);
             return *this;
         }
 
