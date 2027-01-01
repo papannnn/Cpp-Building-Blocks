@@ -27,7 +27,9 @@ namespace bb {
             }
         }
 
-        vector([[maybe_unused]] vector<T>&& that) noexcept {}
+        vector(vector<T>&& that) noexcept: vector() {
+            swap(that);
+        }
 
         vector& operator=(const vector<T>& that) {
             vector<T> tmp(that);
