@@ -615,4 +615,76 @@ namespace test {
         EXPECT_EQ(5, v.end() - v.begin());
     }
 
+    TEST_F(VectorTest, ResizeGrow) {
+        bb::vector<int> v{1, 2};
+        v.resize(4);
+        ASSERT_EQ(4, v.size());
+        EXPECT_EQ(1, v[0]);
+        EXPECT_EQ(2, v[1]);
+        EXPECT_EQ(0, v[2]);
+        EXPECT_EQ(0, v[3]);
+    }
+
+    TEST_F(VectorTest, ResizeShrink) {
+        bb::vector<Tracker> v{1, 2};
+        std::size_t cap = v.capacity();
+        EXPECT_EQ(2, Tracker::instance_count);
+        v.resize(1, 99);
+        EXPECT_EQ(1, Tracker::instance_count);
+        ASSERT_EQ(1, v.size());
+        EXPECT_EQ(cap, v.capacity());
+        EXPECT_EQ(1, v[0].getValue());
+    }
+
+    TEST_F(VectorTest, ResizeGrowVal) {
+        bb::vector<int> v{1, 2};
+        v.resize(4, 99);
+        ASSERT_EQ(4, v.size());
+        EXPECT_EQ(1, v[0]);
+        EXPECT_EQ(2, v[1]);
+        EXPECT_EQ(99, v[2]);
+        EXPECT_EQ(99, v[3]);
+    }
+
+    TEST_F(VectorTest, ResizeOwnVector) {
+        bb::vector<int> v{1, 2};
+        ASSERT_EQ(2, v.capacity());
+
+        v.resize(4, v[0]);
+        ASSERT_EQ(4, v.size());
+        EXPECT_EQ(1, v[0]);
+        EXPECT_EQ(2, v[1]);
+        EXPECT_EQ(1, v[2]);
+        EXPECT_EQ(1, v[3]);
+    }
+
+    TEST_F(VectorTest, ShrinkToFitFull) {
+        bb::vector<int> v{1, 2, 3};
+        v.pop_back();
+        
+        ASSERT_EQ(2, v.size());
+        EXPECT_EQ(3, v.capacity());
+
+        v.shrink_to_fit();
+
+        ASSERT_EQ(2, v.size());
+        EXPECT_EQ(2, v.capacity());
+
+        EXPECT_EQ(1, v[0]);
+        EXPECT_EQ(2, v[1]);
+    }
+
+    TEST_F(VectorTest, ShrinkToFitEmpty) {
+        bb::vector<int> v{1, 2, 3, 4, 5};
+        v.clear();
+
+        EXPECT_EQ(0, v.size());
+        EXPECT_EQ(5, v.capacity());
+
+        v.shrink_to_fit();
+
+        EXPECT_EQ(0, v.size());
+        EXPECT_EQ(0, v.capacity());
+        EXPECT_EQ(nullptr, v.data());
+    }
 }

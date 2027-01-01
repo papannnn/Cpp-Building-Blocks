@@ -144,34 +144,55 @@ namespace bb {
                 return;
             }
 
-            std::size_t classSize = sizeof(T);
-            T* rawMemory = static_cast<T*>(::operator new(classSize * capacityNew));
-            std::size_t constructedCnt = 0;
+            reallocate(capacityNew);
+        }
 
-            try {
-                for (std::size_t i = 0; i < size_; ++i) {
-                    std::construct_at(rawMemory + i, std::move_if_noexcept(start_[i]));
-                    ++constructedCnt;
-                }
-            } catch (...) {
-
-                for (std::size_t i = 0 ; i < constructedCnt; ++i) {
-                    std::destroy_at(rawMemory + i);
-                }
-
-                ::operator delete(rawMemory);
-
-                throw;
-            }
-            
-
-            for (std::size_t i = 0; i < size_; ++i) {
-                std::destroy_at(start_ + i);
+        void resize(std::size_t count) {
+            if (count == size_) {
+                return;
             }
 
-            ::operator delete(start_);
-            start_ = rawMemory;
-            capacity_ = capacityNew;
+            if (count < size_) {
+                for (std::size_t i = count; i < size_; ++i) {
+                    std::destroy_at(start_ + i);
+                }
+
+                size_ = count;
+                return;
+            }
+
+            reserve(count);
+
+            for (std::size_t i = size_; i < count; ++i) {
+                push_back(T());
+            }
+        }
+
+        void resize(std::size_t count, const T& val) {
+            if (count == size_) {
+                return;
+            }
+
+            if (count < size_) {
+                for (std::size_t i = count; i < size_; ++i) {
+                    std::destroy_at(start_ + i);
+                }
+
+                size_ = count;
+                return;
+            }
+
+            T tmp(val);
+            reserve(count);
+            for (std::size_t i = size_; i < count; ++i) {
+                push_back(tmp);
+            }
+        }
+
+        void shrink_to_fit() {
+            if (capacity_ > size_) {
+                reallocate(size_);
+            }
         }
 
         bool empty() const noexcept {
@@ -263,6 +284,45 @@ namespace bb {
         T* start_{};
         std::size_t size_{0};
         std::size_t capacity_{0};
+
+        void reallocate(std::size_t capacityNew) {
+            if (capacityNew == 0) {
+                ::operator delete(start_);
+                start_ = nullptr;
+                size_ = 0;
+                capacity_ = 0;
+                return;
+            }
+
+            std::size_t classSize = sizeof(T);
+            T* rawMemory = static_cast<T*>(::operator new(classSize * capacityNew));
+            std::size_t constructedCnt = 0;
+
+            try {
+                for (std::size_t i = 0; i < size_; ++i) {
+                    std::construct_at(rawMemory + i, std::move_if_noexcept(start_[i]));
+                    ++constructedCnt;
+                }
+            } catch (...) {
+
+                for (std::size_t i = 0 ; i < constructedCnt; ++i) {
+                    std::destroy_at(rawMemory + i);
+                }
+
+                ::operator delete(rawMemory);
+
+                throw;
+            }
+            
+
+            for (std::size_t i = 0; i < size_; ++i) {
+                std::destroy_at(start_ + i);
+            }
+
+            ::operator delete(start_);
+            start_ = rawMemory;
+            capacity_ = capacityNew;
+        }
     };
 
 }
