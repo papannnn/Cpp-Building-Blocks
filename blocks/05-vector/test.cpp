@@ -1,4 +1,5 @@
 #include <cstddef>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -832,5 +833,41 @@ namespace test {
         for (std::size_t i = 0; i < expectedValue.size(); ++i) {
             EXPECT_EQ(expectedValue[i], v[i]);
         }
+    }
+
+    TEST_F(VectorTest, MoveOnlyElement) {
+        bb::vector<std::unique_ptr<Tracker>> v{};
+
+        v.reserve(3);
+
+        v.push_back(std::make_unique<Tracker>(1));
+        v.push_back(std::make_unique<Tracker>(2));
+        v.push_back(std::make_unique<Tracker>(3));
+
+        EXPECT_EQ(3, v.capacity());
+
+        v.push_back(std::make_unique<Tracker>(5));
+
+        EXPECT_EQ(6, v.capacity());
+
+        v.shrink_to_fit();
+
+        v.emplace_back(std::make_unique<Tracker>(9));
+
+        EXPECT_EQ(8, v.capacity());
+
+        v.shrink_to_fit();
+
+        v.insert(v.begin() + 2, std::make_unique<Tracker>(20));
+        EXPECT_EQ(10, v.capacity());
+
+        v.erase(v.begin());
+        ASSERT_EQ(5, v.size());
+
+        bb::vector<int> expectedValue{2,  20, 3, 5, 9};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i]->getValue());
+        }
+        EXPECT_EQ(Tracker::instance_count, v.size());
     }
 }
