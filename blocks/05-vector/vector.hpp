@@ -222,11 +222,11 @@ namespace bb {
             return start_ + size_;
         }
 
-        T& operator[]([[maybe_unused]] std::size_t idx) noexcept {
+        T& operator[](std::size_t idx) noexcept {
             return start_[idx];
         }
 
-        const T& operator[]([[maybe_unused]] std::size_t idx) const noexcept {
+        const T& operator[](std::size_t idx) const noexcept {
             return start_[idx];
         }
 
