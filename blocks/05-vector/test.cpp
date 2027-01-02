@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <stdexcept>
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -743,6 +744,93 @@ namespace test {
         bb::vector<int> expectedValue{2, 4};
         for (std::size_t i = 0; i < expectedValue.size(); ++i) {
             EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, InsertFirst) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(5, v.size());
+        EXPECT_EQ(5, Tracker::instance_count);
+        EXPECT_EQ(5, v.capacity());
+
+        auto* ptr = v.insert(v.begin(), 9);
+        ASSERT_EQ(6, v.size());
+        EXPECT_EQ(6, Tracker::instance_count);
+        EXPECT_EQ(10, v.capacity());
+        EXPECT_EQ(v.begin(), ptr);
+
+        bb::vector<int> expectedValue{9, 1, 2, 3, 4, 5};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, InsertMiddle) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        v.pop_back();
+        EXPECT_EQ(4, v.size());
+        EXPECT_EQ(4, Tracker::instance_count);
+        EXPECT_EQ(5, v.capacity());
+
+        auto* ptr = v.insert(v.begin() + 2, 9);
+        ASSERT_EQ(5, v.size());
+        EXPECT_EQ(5, Tracker::instance_count);
+        EXPECT_EQ(5, v.capacity());
+        EXPECT_EQ(v.begin() + 2, ptr);
+
+        bb::vector<int> expectedValue{1, 2, 9, 3, 4};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, InsertLast) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(5, v.size());
+        EXPECT_EQ(5, Tracker::instance_count);
+        EXPECT_EQ(5, v.capacity());
+
+        auto* ptr = v.insert(v.begin() + 5, 9);
+        ASSERT_EQ(6, v.size());
+        EXPECT_EQ(6, Tracker::instance_count);
+        EXPECT_EQ(10, v.capacity());
+        EXPECT_EQ(v.end() - 1, ptr);
+
+        bb::vector<int> expectedValue{1, 2, 3, 4, 5, 9};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, InsertSelf) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(5, v.size());
+        EXPECT_EQ(5, Tracker::instance_count);
+        EXPECT_EQ(5, v.capacity());
+
+        v.insert(v.begin(), v[0]);
+        ASSERT_EQ(6, v.size());
+        EXPECT_EQ(6, Tracker::instance_count);
+        EXPECT_EQ(10, v.capacity());
+
+        bb::vector<int> expectedValue{1, 1, 2, 3, 4, 5};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, Emplace) {
+        bb::vector<std::string> v{"hello", "world", "hey", "there"};
+
+        EXPECT_EQ(4, v.size());
+        EXPECT_EQ(4, v.capacity());
+        v.emplace(v.begin() + 2, 3, 'a');
+        ASSERT_EQ(5, v.size());
+        EXPECT_EQ(8, v.capacity());
+
+        bb::vector<std::string> expectedValue{"hello", "world", "aaa", "hey", "there"};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i]);
         }
     }
 }

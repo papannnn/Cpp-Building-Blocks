@@ -291,6 +291,39 @@ namespace bb {
             return start_ + idx;
         }
 
+        template <typename ...Args>
+        T* emplace(const T* pos, Args&&... args) {
+            std::size_t idx = pos - start_;
+            assert(idx <= size_);
+
+            if (idx == size_) {
+                emplace_back(std::forward<Args>(args)...);
+                return start_ + idx;
+            }
+
+            T tmp(std::forward<Args>(args)...);
+            if (size_ == capacity_) {
+                reserve(capacity_ * 2);
+            }
+
+            std::construct_at(start_ + size_, std::move(start_[size_ - 1]));
+            for (std::size_t i = size_ - 1; i > idx; --i) {
+                start_[i] = std::move(start_[i - 1]);
+            }
+
+            start_[idx] = std::move(tmp);
+            ++size_;
+            return start_ + idx;
+        }
+
+        T* insert(const T* pos, const T& val) {
+            return emplace(pos, val);
+        }
+
+        T* insert(const T* pos, T&& val) {
+            return emplace(pos, std::move(val));
+        }
+
     private:
         T* start_{};
         std::size_t size_{0};
