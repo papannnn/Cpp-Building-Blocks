@@ -687,4 +687,62 @@ namespace test {
         EXPECT_EQ(0, v.capacity());
         EXPECT_EQ(nullptr, v.data());
     }
+
+    TEST_F(VectorTest, EraseFirst) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(5, Tracker::instance_count);
+        auto* ptr = v.erase(v.begin());
+        EXPECT_EQ(4, Tracker::instance_count);
+        ASSERT_EQ(4, v.size());
+        EXPECT_EQ(v.begin(), ptr);
+        bb::vector<int> expectedValue{2, 3, 4, 5};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, EraseMid) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(5, Tracker::instance_count);
+        auto* ptr = v.erase(v.begin() + 1);
+        EXPECT_EQ(4, Tracker::instance_count);
+        ASSERT_EQ(4, v.size());
+        EXPECT_EQ(v.begin() + 1, ptr);
+        bb::vector<int> expectedValue{1, 3, 4, 5};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, EraseLast) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(5, Tracker::instance_count);
+        auto* ptr = v.erase(v.begin() + 4);
+        EXPECT_EQ(4, Tracker::instance_count);
+        ASSERT_EQ(4, v.size());
+        EXPECT_EQ(v.end(), ptr);
+        bb::vector<int> expectedValue{1, 2, 3, 4};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
+
+    TEST_F(VectorTest, EraseInsideLoop) {
+        bb::vector<Tracker> v{1, 2, 3, 4, 5};
+        EXPECT_EQ(5, Tracker::instance_count);
+        for (auto* it = v.begin(); it != v.end();) {
+            if (it->getValue() % 2 == 1) {
+                it = v.erase(it);
+            } else {
+                ++it;
+            }
+        }
+
+        EXPECT_EQ(2, Tracker::instance_count);
+        ASSERT_EQ(2, v.size());
+        bb::vector<int> expectedValue{2, 4};
+        for (std::size_t i = 0; i < expectedValue.size(); ++i) {
+            EXPECT_EQ(expectedValue[i], v[i].getValue());
+        }
+    }
 }

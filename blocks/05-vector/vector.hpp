@@ -280,6 +280,17 @@ namespace bb {
             return start_;
         }
 
+        T* erase(const T* pos) {
+            std::size_t idx = pos - begin();
+            assert(idx < size_);
+
+            for (std::size_t i = idx; i < size_ - 1; ++i) {
+                start_[i] = std::move(start_[i + 1]);
+            }
+            pop_back();
+            return start_ + idx;
+        }
+
     private:
         T* start_{};
         std::size_t size_{0};
