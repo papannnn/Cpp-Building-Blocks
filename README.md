@@ -41,7 +41,7 @@ Tick a block only when it meets the [definition of done](#definition-of-done).
 
 ### Difficulty 2: core
 
-- [ ] **5. `vector`** (L5): raw storage, placement `new`, growth, rule of five, strong exception guarantee, `move_if_noexcept`.
+- [x] **5. `vector`** (L5): raw storage, placement `new`, growth, rule of five, strong exception guarantee, `move_if_noexcept`.
   - *Test:* throwing copy during growth, move-only elements, `v.push_back(v[0])` while reallocating.
 - [ ] **6. Arena (bump) allocator** (L4): alignment arithmetic, bulk free, `std::pmr::memory_resource`.
   - *Test:* alignment of every allocation, exhaustion, reset and reuse.
